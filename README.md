@@ -1,16 +1,16 @@
 # Outmarket React SDK example
 
-A minimal React app that embeds Outmarket workflows, the Vault, the Endorsement Check and the Assistant with
-[`@outmarket-ai/react-sdk`](https://www.npmjs.com/package/@outmarket-ai/react-sdk).
+A minimal React app that embeds Outmarket workflows, the Vault, Policy Checking, the Endorsement Check and the
+Assistant with [`@outmarket-ai/react-sdk`](https://www.npmjs.com/package/@outmarket-ai/react-sdk).
 
 It does three things:
 
 1. **Your server** exchanges your Outmarket API key for a signed-in user's session.
 2. **Your page** passes that session to `<OutmarketProvider>`.
 3. **The SDK** renders Outmarket's workflow catalog, a workflow's form, past runs and their
-   conversations, the Vault, the Endorsement Check and the Assistant.
+   conversations, the Vault, Policy Checking, the Endorsement Check and the Assistant.
 
-The whole integration is eight files:
+The whole integration is nine files:
 
 | File | What it shows |
 | --- | --- |
@@ -19,6 +19,7 @@ The whole integration is eight files:
 | [`src/Module.jsx`](src/Module.jsx) | A module's workflows beside the user's past runs of them |
 | [`src/Workflow.jsx`](src/Workflow.jsx) | A workflow's form beside its past runs, and the conversation a run opens |
 | [`src/Vault.jsx`](src/Vault.jsx) | The Vault beside its past chats, with its folder kept in the page's URL |
+| [`src/PolicyCheck.jsx`](src/PolicyCheck.jsx) | Policy Checking beside its past checks, with the open check kept in the page's URL |
 | [`src/EndorsementCheck.jsx`](src/EndorsementCheck.jsx) | The Endorsement Check beside its past checks, with the open check kept in the page's URL |
 | [`src/Assistant.jsx`](src/Assistant.jsx) | The Assistant beside its past chats, with the open chat kept in the page's URL |
 | [`vite.config.js`](vite.config.js) | The two server routes this example needs. In your app, your backend serves them |
@@ -98,22 +99,30 @@ import '@outmarket-ai/react-sdk/styles.css';
 </OutmarketProvider>;
 ```
 
-[`src/App.jsx`](src/App.jsx) switches between the modules, the workflows, the Vault, the Endorsement Check
-and the Assistant.
+[`src/App.jsx`](src/App.jsx) switches between the modules, the workflows, the Vault, Policy Checking,
+the Endorsement Check and the Assistant.
 [`src/Module.jsx`](src/Module.jsx) shows a module's catalog beside the user's past runs of its
 workflows (`<OutmarketWorkflowHistory module>`), and picking one opens its conversation in their
 place. [`src/Workflow.jsx`](src/Workflow.jsx) shows the workflow's form beside its past runs
 (`<OutmarketWorkflowHistory workflowId>`). Running the form, or picking a past run, opens the
 conversation in their place.
 
-`<OutmarketWorkflowHistory>` always takes one scope: `workflowId`, `module`, `vault`, `endorsementCheck` or
-`assistant`.
+`<OutmarketWorkflowHistory>` always takes one scope: `workflowId`, `module`, `vault`, `policyCheck`,
+`endorsementCheck` or `assistant`.
 
 [`src/Vault.jsx`](src/Vault.jsx) shows the Vault (`<OutmarketVault>`) beside the user's past Vault
 chats (`<OutmarketWorkflowHistory vault>`). It keeps the open folder in the page's URL, so a reload
 reopens it and the browser's Back button walks back through folders. Starting a chat, or picking a
 past one, opens it in their place. The header offers the Vault only when `onReady` reports
 `features.vault`.
+
+[`src/PolicyCheck.jsx`](src/PolicyCheck.jsx) shows Policy Checking (`<OutmarketPolicyCheck>`): the start, and
+each check's findings, actions and report, beside the user's past checks
+(`<OutmarketWorkflowHistory policyCheck>`). Picking a past check opens it in Policy Checking. It keeps the open
+check in the page's URL (`?policyCheck=<id>`), so a reload reopens it and the browser's Back button returns to
+the start. When the user starts an Endorsement Check from a finished check, `onOpenEndorsementCheck` hands its
+id to `src/App.jsx`, which opens it in the Endorsement Check. The header offers Policy Checking only when
+`onReady` reports `features.policyCheck`.
 
 [`src/EndorsementCheck.jsx`](src/EndorsementCheck.jsx) shows the Endorsement Check
 (`<OutmarketEndorsementCheck>`): the intake, and each check's report and rounds, beside the user's past
