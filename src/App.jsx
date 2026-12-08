@@ -4,6 +4,7 @@ import '@outmarket-ai/react-sdk/styles.css';
 import Assistant from './Assistant.jsx';
 import EndorsementCheck from './EndorsementCheck.jsx';
 import Module from './Module.jsx';
+import PolicyCheck from './PolicyCheck.jsx';
 import Vault from './Vault.jsx';
 import Workflow from './Workflow.jsx';
 
@@ -23,13 +24,16 @@ const apiUrls = {
 const isVaultUrl = () => new URLSearchParams(window.location.search).has('tab');
 // The Endorsement Check keeps its open check there too (see EndorsementCheck.jsx): ?check= is the Endorsement Check.
 const isEndorsementCheckUrl = () => new URLSearchParams(window.location.search).has('check');
+// Policy Checking keeps its open check there too (see PolicyCheck.jsx): ?policyCheck= is Policy Checking.
+const isPolicyCheckUrl = () => new URLSearchParams(window.location.search).has('policyCheck');
 // The Assistant keeps its open chat there too (see Assistant.jsx): ?chat= is the Assistant.
 const isAssistantUrl = () => new URLSearchParams(window.location.search).has('chat');
 // The views that keep their place in the URL: Back to an entry without one returns to the workflows.
-const URL_VIEWS = ['vault', 'endorsement_check', 'assistant'];
+const URL_VIEWS = ['vault', 'policy_check', 'endorsement_check', 'assistant'];
 
 function viewFromUrl() {
   if (isVaultUrl()) return { kind: 'vault' };
+  if (isPolicyCheckUrl()) return { kind: 'policy_check' };
   if (isEndorsementCheckUrl()) return { kind: 'endorsement_check' };
   if (isAssistantUrl()) return { kind: 'assistant' };
   return { kind: 'list' };
@@ -41,11 +45,13 @@ export default function App() {
   const [modules, setModules] = useState([]);
   const [module, setModule] = useState('commercial_lines');
   const [hasVault, setHasVault] = useState(false);
+  const [hasPolicyCheck, setHasPolicyCheck] = useState(false);
   const [hasEndorsementCheck, setHasEndorsementCheck] = useState(false);
   const [hasAssistant, setHasAssistant] = useState(false);
+  const [canManageOrgPreferences, setCanManageOrgPreferences] = useState(false);
   const [view, setView] = useState(viewFromUrl);
 
-  // Back and Forward between the workflows, the Vault, the Endorsement Check and the Assistant.
+  // Back and Forward between the workflows, the Vault, Policy Checking, the Endorsement Check and the Assistant.
   useEffect(() => {
     const onPopState = () => {
       const next = viewFromUrl();
@@ -57,7 +63,7 @@ export default function App() {
   }, []);
 
   const showModule = (m) => {
-    if (isVaultUrl() || isEndorsementCheckUrl() || isAssistantUrl()) {
+    if (isVaultUrl() || isPolicyCheckUrl() || isEndorsementCheckUrl() || isAssistantUrl()) {
       window.history.pushState(null, '', window.location.pathname);
     }
     setModule(m);
@@ -69,8 +75,19 @@ export default function App() {
     setView({ kind: 'vault' });
   };
 
+  const showPolicyCheck = () => {
+    if (!isPolicyCheckUrl()) window.history.pushState(null, '', '?policyCheck=');
+    setView({ kind: 'policy_check' });
+  };
+
   const showEndorsementCheck = () => {
     if (!isEndorsementCheckUrl()) window.history.pushState(null, '', '?check=');
+    setView({ kind: 'endorsement_check' });
+  };
+
+  // The check the user started from a finished policy check.
+  const openEndorsementCheck = (conversationId) => {
+    window.history.pushState(null, '', `?check=${encodeURIComponent(conversationId)}`);
     setView({ kind: 'endorsement_check' });
   };
 
@@ -99,15 +116,18 @@ export default function App() {
       session={session}
       environment={environment}
       apiUrls={apiUrls}
-      onReady={({ workflowsByModule, features }) => {
+      onReady={({ workflowsByModule, features, permissions }) => {
         const available = Object.keys(workflowsByModule).filter((m) => workflowsByModule[m].length > 0);
         setModules(available);
         if (available.length > 0 && !available.includes(module)) setModule(available[0]);
-        // Offer the Vault, the Endorsement Check and the Assistant only when the user's workspace and plan
-        // include them.
+        // Offer the Vault, Policy Checking, the Endorsement Check and the Assistant only when the user's
+        // workspace and plan include them.
         setHasVault(features.vault);
+        setHasPolicyCheck(features.policyCheck);
         setHasEndorsementCheck(features.endorsementCheck);
         setHasAssistant(features.assistant);
+        // Only an admin of the Outmarket account can change its workflow preferences.
+        setCanManageOrgPreferences(permissions.manageOrgPreferences);
       }}
     >
       <header>
@@ -119,6 +139,11 @@ export default function App() {
         {hasVault && (
           <button disabled={view.kind === 'vault'} onClick={showVault}>
             Vault
+          </button>
+        )}
+        {hasPolicyCheck && (
+          <button disabled={view.kind === 'policy_check'} onClick={showPolicyCheck}>
+            Policy Checking
           </button>
         )}
         {hasEndorsementCheck && (
@@ -142,8 +167,15 @@ export default function App() {
             onSelectWorkflow={(workflowId) => setView({ kind: 'workflow', workflowId })}
           />
         )}
-        {view.kind === 'workflow' && <Workflow key={view.workflowId} workflowId={view.workflowId} />}
+        {view.kind === 'workflow' && (
+          <Workflow
+            key={view.workflowId}
+            workflowId={view.workflowId}
+            canManageOrgPreferences={canManageOrgPreferences}
+          />
+        )}
         {view.kind === 'vault' && <Vault />}
+        {view.kind === 'policy_check' && <PolicyCheck onOpenEndorsementCheck={openEndorsementCheck} />}
         {view.kind === 'endorsement_check' && <EndorsementCheck onCancel={() => showModule(module)} />}
         {view.kind === 'assistant' && <Assistant />}
       </main>
