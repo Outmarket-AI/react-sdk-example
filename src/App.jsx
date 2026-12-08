@@ -48,6 +48,7 @@ export default function App() {
   const [hasPolicyCheck, setHasPolicyCheck] = useState(false);
   const [hasEndorsementCheck, setHasEndorsementCheck] = useState(false);
   const [hasAssistant, setHasAssistant] = useState(false);
+  const [canManageOrgPreferences, setCanManageOrgPreferences] = useState(false);
   const [view, setView] = useState(viewFromUrl);
 
   // Back and Forward between the workflows, the Vault, Policy Checking, the Endorsement Check and the Assistant.
@@ -115,7 +116,7 @@ export default function App() {
       session={session}
       environment={environment}
       apiUrls={apiUrls}
-      onReady={({ workflowsByModule, features }) => {
+      onReady={({ workflowsByModule, features, permissions }) => {
         const available = Object.keys(workflowsByModule).filter((m) => workflowsByModule[m].length > 0);
         setModules(available);
         if (available.length > 0 && !available.includes(module)) setModule(available[0]);
@@ -125,6 +126,8 @@ export default function App() {
         setHasPolicyCheck(features.policyCheck);
         setHasEndorsementCheck(features.endorsementCheck);
         setHasAssistant(features.assistant);
+        // Only an admin of the Outmarket account can change its workflow preferences.
+        setCanManageOrgPreferences(permissions.manageOrgPreferences);
       }}
     >
       <header>
@@ -164,7 +167,13 @@ export default function App() {
             onSelectWorkflow={(workflowId) => setView({ kind: 'workflow', workflowId })}
           />
         )}
-        {view.kind === 'workflow' && <Workflow key={view.workflowId} workflowId={view.workflowId} />}
+        {view.kind === 'workflow' && (
+          <Workflow
+            key={view.workflowId}
+            workflowId={view.workflowId}
+            canManageOrgPreferences={canManageOrgPreferences}
+          />
+        )}
         {view.kind === 'vault' && <Vault />}
         {view.kind === 'policy_check' && <PolicyCheck onOpenEndorsementCheck={openEndorsementCheck} />}
         {view.kind === 'endorsement_check' && <EndorsementCheck onCancel={() => showModule(module)} />}

@@ -7,10 +7,10 @@ It does three things:
 
 1. **Your server** exchanges your Outmarket API key for a signed-in user's session.
 2. **Your page** passes that session to `<OutmarketProvider>`.
-3. **The SDK** renders Outmarket's workflow catalog, a workflow's form, past runs and their
-   conversations, the Vault, Policy Checking, the Endorsement Check and the Assistant.
+3. **The SDK** renders Outmarket's workflow catalog, a workflow's form and preferences, past runs and
+   their conversations, the Vault, Policy Checking, the Endorsement Check and the Assistant.
 
-The whole integration is nine files:
+The whole integration is ten files:
 
 | File | What it shows |
 | --- | --- |
@@ -18,6 +18,7 @@ The whole integration is nine files:
 | [`src/App.jsx`](src/App.jsx) | Passing the session to the SDK and switching between its components |
 | [`src/Module.jsx`](src/Module.jsx) | A module's workflows beside the user's past runs of them |
 | [`src/Workflow.jsx`](src/Workflow.jsx) | A workflow's form beside its past runs, and the conversation a run opens |
+| [`src/Preferences.jsx`](src/Preferences.jsx) | A workflow's preferences: the user's own, and the account's for an admin |
 | [`src/Vault.jsx`](src/Vault.jsx) | The Vault beside its past chats, with its folder kept in the page's URL |
 | [`src/PolicyCheck.jsx`](src/PolicyCheck.jsx) | Policy Checking beside its past checks, with the open check kept in the page's URL |
 | [`src/EndorsementCheck.jsx`](src/EndorsementCheck.jsx) | The Endorsement Check beside its past checks, with the open check kept in the page's URL |
@@ -106,6 +107,14 @@ workflows (`<OutmarketWorkflowHistory module>`), and picking one opens its conve
 place. [`src/Workflow.jsx`](src/Workflow.jsx) shows the workflow's form beside its past runs
 (`<OutmarketWorkflowHistory workflowId>`). Running the form, or picking a past run, opens the
 conversation in their place.
+
+The workflow's **Preferences** button opens [`src/Preferences.jsx`](src/Preferences.jsx): the user's own
+preferences for that workflow (`<OutmarketWorkflowPreferences>`), such as its custom instructions. The
+component stores each change itself. An admin of your Outmarket account can also switch to the account's
+preferences for every user (`level="org"`). The example offers that only when `onReady` reports
+`permissions.manageOrgPreferences`, and Outmarket refuses the change from anyone else.
+The component is new: until it reaches the version of the components that production loads, it shows
+"Outmarket could not load" there.
 
 `<OutmarketWorkflowHistory>` always takes one scope: `workflowId`, `module`, `vault`, `policyCheck`,
 `endorsementCheck` or `assistant`.
